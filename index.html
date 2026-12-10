@@ -350,7 +350,7 @@ footer .fl a:hover{color:var(--ink)}
 </div></footer>
 
 <script>
-const APP_LINKS={voluntrack:"https://volunteer-app-myimpact.web.app",sidekick:"https://sidekick.starlaunch.workers.dev"};
+const APP_LINKS={voluntrack:"https://voluntrack.starlaunch.org",sidekick:"https://sidekick.starlaunch.workers.dev"};
 document.querySelectorAll("[data-app]").forEach(a=>{const u=APP_LINKS[a.dataset.app];if(u&&u!=="#"){a.href=u;a.target="_blank";a.rel="noopener";}});
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const h1=document.getElementById("h1");
