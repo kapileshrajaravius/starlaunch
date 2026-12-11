@@ -59,7 +59,10 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .links a:hover{color:var(--ink)}
 .links .btn{height:40px;padding:0 16px;color:var(--on-brand);background:var(--accent);transition:background .35s}
 .rail .rk,.rail .tr,.log .fill{background:var(--accent)!important;transition:background .35s,height .1s linear}
-@media (max-width:760px){.links a:not(.btn){display:none}}
+.links a.signin{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius-md);color:var(--ink)}
+.links a.signin:hover{border-color:var(--ink)}
+.links a.signin i{font-size:18px}
+@media (max-width:760px){.links a:not(.btn):not(.signin){display:none}}
 
 /* hero */
 .hero{position:relative;padding:56px 0 40px;overflow:hidden}
@@ -207,6 +210,7 @@ footer .fl a:hover{color:var(--ink)}
   <a class="logo" href="#top" aria-label="StarLaunch home"><svg class="mark" viewBox="0 0 40 44" aria-hidden="true"><rect width="40" height="20" rx="10" fill="var(--brand)"/><rect y="24" width="40" height="20" rx="10" fill="var(--ink)"/><rect y="10" width="20" height="24" fill="var(--brand)"/><rect x="20" y="24" width="20" height="10" fill="var(--ink)"/><circle cx="30" cy="10" r="4" fill="var(--surface)"/></svg>StarLaunch</a>
   <div class="links">
     <a href="#apps">Launcher</a><a href="#impact">Impact</a><a href="#log">Mission log</a>
+    <a class="signin" href="/portal/"><i class="ti ti-user-circle" aria-hidden="true"></i>Sign in</a>
     <a class="btn btn-primary" href="#support">Support us</a>
   </div>
 </div></nav>
@@ -222,7 +226,7 @@ footer .fl a:hover{color:var(--ink)}
       <p class="sub">We launch the apps we wish existed. Every one is free, and every one is built by students who actually use it.</p>
       <div class="cta">
         <a class="btn btn-primary" href="#apps">Open the launcher <i class="ti ti-arrow-down" aria-hidden="true"></i></a>
-        <a class="btn btn-ghost" href="#support">Sponsor us</a>
+        <a class="btn btn-ghost" href="/portal/">Sign in</a>
       </div>
       <p class="trust"><i class="ti ti-shield-check" aria-hidden="true"></i>Fiscally sponsored by Hack Club, so donations are tax-deductible</p>
     </div>
