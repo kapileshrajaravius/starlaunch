@@ -438,11 +438,19 @@ async function loadToday() {
     $("t-connect").addEventListener("click", () => openApp("voluntrack"));
     return;
   }
-  const next = (vt.booked || []).find((b) => b.date && !/flexible/i.test(b.date)) || (vt.booked || [])[0];
+  const booked = vt.booked || [];
+  const dated = booked.filter((b) => b.date && !/flexible/i.test(b.date));
+  const ongoing = booked.filter((b) => !b.date || /flexible/i.test(b.date));
+  const next = dated[0];
+  const time = (b) => [b.date, b.start && b.end ? b.start + " to " + b.end : b.start].filter(Boolean).join(" · ");
   const hrs = (vt.hours || []).filter((h) => inThisMonth(h.dateVolunteered)).reduce((a, h) => a + hoursToNum(h.hours), 0);
-  const nextHtml = next
-    ? '<div class="what">' + esc(next.activity) + '</div><div class="meta">' + esc([next.date, next.start && next.end ? next.start + " to " + next.end : next.start].filter(Boolean).join(" · ")) + '</div>' + (next.pending ? '<div class="tiny">Needs your confirmation</div>' : '<div class="tiny">' + esc(next.org || "") + '</div>')
-    : '<div class="what">Nothing booked yet</div><div class="meta">Find one in VolunTrack</div>';
+  let nextHtml;
+  if (next) {
+    nextHtml = '<div class="what">' + esc(next.activity) + '</div><div class="meta">' + esc(time(next)) + '</div><div class="tiny">' + (next.pending ? "Needs your confirmation" : esc(next.org || "")) + '</div>';
+  } else {
+    nextHtml = '<div class="what">No shifts booked</div><div class="meta">Grab one in VolunTrack</div>' +
+      (ongoing.length ? '<div class="tiny">Also signed up for ' + esc(ongoing[0].activity) + (ongoing.length > 1 ? " and " + (ongoing.length - 1) + " more" : "") + ' (no set time)</div>' : "");
+  }
   box.innerHTML =
     '<div class="stat"><span class="lbl"><i class="ti ti-calendar-event"></i>Next shift</span>' + (vt.booked ? nextHtml : '<div class="meta">Couldn\u2019t load right now</div>') + '</div>' +
     '<div class="stat"><span class="lbl"><i class="ti ti-hourglass"></i>Hours this month</span><div class="big">' + (vt.hours ? (Math.round(hrs * 10) / 10) : "–") + '</div><div class="tiny">From MyImpactPage</div></div>' +
