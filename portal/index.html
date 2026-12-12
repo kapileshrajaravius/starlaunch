@@ -188,12 +188,12 @@ footer.pf button{background:none;border:0;color:var(--brand-text);font:600 13.5p
         <span class="tdesc">Alerts for new volunteer shifts, plus your hours. Tuned for Frisco Public Library volunteers.</span>
         <span class="status" id="vt-status">Checking…</span>
       </button>
-      <a class="tile sk" href="https://sidekick.starlaunch.org">
+      <button class="tile sk" id="open-sk" type="button">
         <span class="ticon"><i class="ti ti-message-chatbot" aria-hidden="true"></i></span>
         <span class="tname">Sidekick</span>
-        <span class="tdesc">Your free AI assistant. StarLaunch sign-in is coming next.</span>
-        <span class="status">Opens separately for now</span>
-      </a>
+        <span class="tdesc">Your AI sidekick. It plans your week and texts you first.</span>
+        <span class="status on">Opens signed in</span>
+      </button>
       <div class="tile hw soon">
         <span class="ticon"><i class="ti ti-calendar-event" aria-hidden="true"></i></span>
         <span class="tname">Headway</span>
@@ -228,7 +228,7 @@ footer.pf button{background:none;border:0;color:var(--brand-text);font:600 13.5p
     <p class="section-title">Connected apps</p>
     <div class="set">
       <div class="r"><div><b>VolunTrack</b><span class="m" id="s-vt">Checking…</span></div><button class="btn sm" id="s-vt-btn">Open</button></div>
-      <div class="r"><div><b>Sidekick</b><span class="m">Connecting soon</span></div></div>
+      <div class="r"><div><b>Sidekick</b><span class="m">Signs in with this account</span></div><button class="btn sm" id="s-sk-btn">Open</button></div>
       <div class="r"><div><b>Headway</b><span class="m">Canvas and HAC will connect here when Headway launches</span></div></div>
     </div>
     <p class="section-title">Appearance</p>
@@ -260,7 +260,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 const API = "https://shiftwatch.kapilesh-infobot.hackclub.app";
-const APPS = { voluntrack: "https://voluntrack.starlaunch.org/" };
+const APPS = { voluntrack: "https://voluntrack.starlaunch.org/", sidekick: "https://sidekick.starlaunch.workers.dev/" };
 const fb = initializeApp({
   apiKey: "AIzaSyDezP1GFXNJFw1cUNsnJOFjt5Ww5S8b7Eo",
   authDomain: "volunteer-app-myimpact.firebaseapp.com",
@@ -295,10 +295,18 @@ async function post(path, body) {
 async function openApp(name) {
   const user = auth.currentUser; if (!user) return;
   try { localStorage.setItem("sl.last", name); } catch {}
-  $("busy").textContent = "Opening " + (name === "voluntrack" ? "VolunTrack" : name) + "…";
+  $("busy").textContent = "Opening " + (name === "voluntrack" ? "VolunTrack" : "Sidekick") + "…";
   $("busy").classList.remove("hidden");
   try {
     const idToken = await user.getIdToken(true);
+    if (name === "sidekick") {
+      const r = await fetch(APPS.sidekick + "sl/handoff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken }) });
+      const b = await r.json().catch(() => ({}));
+      if (r.status === 403) { $("busy").classList.add("hidden"); return toast("Sidekick is invite-only right now. Ask Kapilesh to add you."); }
+      if (!r.ok || !b.code) throw new Error();
+      location.href = APPS.sidekick + "auth/sl?code=" + encodeURIComponent(b.code);
+      return;
+    }
     const { status, body } = await post("/api/sl/handoff", { idToken });
     if (status !== 200 || !body.code) throw new Error();
     location.href = APPS[name] + "?sl=" + encodeURIComponent(body.code);
@@ -335,7 +343,7 @@ onAuthStateChanged(auth, (user) => {
   if (user && go && APPS[go]) return openApp(go);
   if (user) { showApp(user); if (location.hash === "#settings") { fillSettings(); showView("settings"); } return; }
   $("app").classList.add("hidden"); $("busy").classList.add("hidden"); $("gate").classList.remove("hidden");
-  if (go === "voluntrack") { $("gate-title").textContent = "Sign in to open VolunTrack"; $("gate-lede").textContent = "Use your StarLaunch account. New here? Create one in a few seconds."; }
+  if (go === "voluntrack" || go === "sidekick") { $("gate-title").textContent = "Sign in to open " + (go === "sidekick" ? "Sidekick" : "VolunTrack"); $("gate-lede").textContent = "Use your StarLaunch account. New here? Create one in a few seconds."; }
 });
 
 // Sign in
@@ -380,6 +388,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(fa
 menu.querySelectorAll("[data-close]").forEach((a) => a.addEventListener("click", () => setMenu(false)));
 $("m-vt").addEventListener("click", () => openApp("voluntrack"));
 $("open-vt").addEventListener("click", () => openApp("voluntrack"));
+$("open-sk").addEventListener("click", () => openApp("sidekick"));
 $("m-out").addEventListener("click", async () => { setMenu(false); await signOut(auth); toast("Signed out."); });
 
 // ---------- appearance ----------
@@ -411,12 +420,13 @@ $("s-save").addEventListener("click", async () => {
 });
 $("s-pw").addEventListener("click", async () => { try { await sendPasswordResetEmail(auth, auth.currentUser.email); toast("Check your email for the link."); } catch { toast("Couldn't send it. Try again."); } });
 $("s-vt-btn").addEventListener("click", () => openApp("voluntrack"));
+$("s-sk-btn").addEventListener("click", () => openApp("sidekick"));
 $("s-out").addEventListener("click", async () => { await signOut(auth); showView("home"); toast("Signed out."); });
 
 // ---------- recently used ----------
 function markRecent() {
   let last = null; try { last = localStorage.getItem("sl.last"); } catch {}
-  const t = last === "voluntrack" ? $("open-vt") : null;
+  const t = last === "voluntrack" ? $("open-vt") : last === "sidekick" ? $("open-sk") : null;
   if (t && !t.querySelector(".recent")) { const s = document.createElement("span"); s.className = "recent"; s.textContent = "Last opened"; t.append(s); $("tiles").prepend(t); }
 }
 
