@@ -194,12 +194,12 @@ footer.pf button{background:none;border:0;color:var(--brand-text);font:600 13.5p
         <span class="tdesc">Your AI sidekick. It plans your week and texts you first.</span>
         <span class="status on">Opens signed in</span>
       </button>
-      <div class="tile hw soon">
+      <button class="tile hw" id="open-hw" type="button">
         <span class="ticon"><i class="ti ti-calendar-event" aria-hidden="true"></i></span>
         <span class="tname">Headway</span>
         <span class="tdesc">Your assignments on a calendar, with grades and GPA on the side.</span>
-        <span class="status">Coming soon</span>
-      </div>
+        <span class="status on">Beta · opens signed in</span>
+      </button>
       <div class="tile in soon">
         <span class="ticon"><i class="ti ti-chart-dots-3" aria-hidden="true"></i></span>
         <span class="tname">Insight</span>
@@ -260,7 +260,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 const API = "https://shiftwatch.kapilesh-infobot.hackclub.app";
-const APPS = { voluntrack: "https://voluntrack.starlaunch.org/", sidekick: "https://sidekick.starlaunch.workers.dev/" };
+const APPS = { voluntrack: "https://voluntrack.starlaunch.org/", sidekick: "https://sidekick.starlaunch.workers.dev/", headway: "https://classtrack.kapilesh-infobot.hackclub.app/" };
+const NAMES = { voluntrack: "VolunTrack", sidekick: "Sidekick", headway: "Headway" };
 const fb = initializeApp({
   apiKey: "AIzaSyDezP1GFXNJFw1cUNsnJOFjt5Ww5S8b7Eo",
   authDomain: "volunteer-app-myimpact.firebaseapp.com",
@@ -295,16 +296,16 @@ async function post(path, body) {
 async function openApp(name) {
   const user = auth.currentUser; if (!user) return;
   try { localStorage.setItem("sl.last", name); } catch {}
-  $("busy").textContent = "Opening " + (name === "voluntrack" ? "VolunTrack" : "Sidekick") + "…";
+  $("busy").textContent = "Opening " + NAMES[name] + "…";
   $("busy").classList.remove("hidden");
   try {
     const idToken = await user.getIdToken(true);
-    if (name === "sidekick") {
-      const r = await fetch(APPS.sidekick + "sl/handoff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken }) });
+    if (name === "sidekick" || name === "headway") {
+      const r = await fetch(APPS[name] + "sl/handoff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken }) });
       const b = await r.json().catch(() => ({}));
       if (r.status === 403) { $("busy").classList.add("hidden"); return toast("Sidekick is invite-only right now. Ask Kapilesh to add you."); }
       if (!r.ok || !b.code) throw new Error();
-      location.href = APPS.sidekick + "auth/sl?code=" + encodeURIComponent(b.code);
+      location.href = APPS[name] + "auth/sl?code=" + encodeURIComponent(b.code);
       return;
     }
     const { status, body } = await post("/api/sl/handoff", { idToken });
@@ -343,7 +344,7 @@ onAuthStateChanged(auth, (user) => {
   if (user && go && APPS[go]) return openApp(go);
   if (user) { showApp(user); if (location.hash === "#settings") { fillSettings(); showView("settings"); } return; }
   $("app").classList.add("hidden"); $("busy").classList.add("hidden"); $("gate").classList.remove("hidden");
-  if (go === "voluntrack" || go === "sidekick") { $("gate-title").textContent = "Sign in to open " + (go === "sidekick" ? "Sidekick" : "VolunTrack"); $("gate-lede").textContent = "Use your StarLaunch account. New here? Create one in a few seconds."; }
+  if (APPS[go]) { $("gate-title").textContent = "Sign in to open " + NAMES[go]; $("gate-lede").textContent = "Use your StarLaunch account. New here? Create one in a few seconds."; }
 });
 
 // Sign in
@@ -389,6 +390,7 @@ menu.querySelectorAll("[data-close]").forEach((a) => a.addEventListener("click",
 $("m-vt").addEventListener("click", () => openApp("voluntrack"));
 $("open-vt").addEventListener("click", () => openApp("voluntrack"));
 $("open-sk").addEventListener("click", () => openApp("sidekick"));
+$("open-hw").addEventListener("click", () => openApp("headway"));
 $("m-out").addEventListener("click", async () => { setMenu(false); await signOut(auth); toast("Signed out."); });
 
 // ---------- appearance ----------
@@ -426,7 +428,7 @@ $("s-out").addEventListener("click", async () => { await signOut(auth); showView
 // ---------- recently used ----------
 function markRecent() {
   let last = null; try { last = localStorage.getItem("sl.last"); } catch {}
-  const t = last === "voluntrack" ? $("open-vt") : last === "sidekick" ? $("open-sk") : null;
+  const t = last === "voluntrack" ? $("open-vt") : last === "sidekick" ? $("open-sk") : last === "headway" ? $("open-hw") : null;
   if (t && !t.querySelector(".recent")) { const s = document.createElement("span"); s.className = "recent"; s.textContent = "Last opened"; t.append(s); $("tiles").prepend(t); }
 }
 
