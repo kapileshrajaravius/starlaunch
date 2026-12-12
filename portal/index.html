@@ -452,7 +452,8 @@ async function loadToday() {
   const dated = booked.filter((b) => b.date && !/flexible/i.test(b.date));
   const ongoing = booked.filter((b) => !b.date || /flexible/i.test(b.date));
   const next = dated[0];
-  const time = (b) => [b.date, b.start && b.end ? b.start + " to " + b.end : b.start].filter(Boolean).join(" · ");
+  const clean = (t) => String(t || "").replace(/[\s-]+$/, "");
+  const time = (b) => [b.date, b.start && b.end ? clean(b.start) + " to " + clean(b.end) : clean(b.start)].filter(Boolean).join(" · ");
   const hrs = (vt.hours || []).filter((h) => inThisMonth(h.dateVolunteered)).reduce((a, h) => a + hoursToNum(h.hours), 0);
   let nextHtml;
   if (next) {
